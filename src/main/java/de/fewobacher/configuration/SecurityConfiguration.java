@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -45,14 +46,14 @@ public class SecurityConfiguration
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, Credentials credentials) throws Exception
     {
-        http.csrf().disable();
+        http.csrf(AbstractHttpConfigurer::disable);
 
         if (StringUtils.hasText(credentials.getUsername()) && StringUtils.hasText(credentials.getPassword()))
         {
             http.authorizeHttpRequests((authorize) -> authorize.anyRequest().authenticated()).httpBasic(Customizer.withDefaults());
         } else {
             // If not all required user details are provided all requests are permitted
-            http.authorizeRequests().anyRequest().permitAll();
+            http.authorizeHttpRequests((authorize) -> authorize.anyRequest().permitAll());
         }
 
         return http.build();

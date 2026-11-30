@@ -7,7 +7,7 @@ Based on ZXing Project: https://zxing.appspot.com/
 
 ## Requirements
 
-- Java 21
+- Java 25
 - Maven
 - Docker
 
