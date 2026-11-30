@@ -49,18 +49,17 @@ public class QrCodeService
         logger.debug("Creating new qr code with error level [{}], size [{}x{}] data [{}]",
                 errorLevel, width, height, data);
 
-        Map<EncodeHintType, ErrorCorrectionLevel> hashMap
-                = new HashMap<EncodeHintType,
-                ErrorCorrectionLevel>();
-
-        hashMap.put(EncodeHintType.ERROR_CORRECTION, this.mapErrorLevel(errorLevel));
+        Map<EncodeHintType, Object> hints = new HashMap<>();
+        hints.put(EncodeHintType.ERROR_CORRECTION, this.mapErrorLevel(errorLevel));
+        // Without this hint ZXing falls back to ISO-8859-1 and replaces characters like '€' with '?'
+        hints.put(EncodeHintType.CHARACTER_SET, charset);
 
         BitMatrix matrix = new MultiFormatWriter().encode(
-                new String(data.getBytes(charset), charset),
+                data,
                 BarcodeFormat.QR_CODE,
                 width,
                 height,
-                hashMap);
+                hints);
 
         if (StringUtils.hasText(qrCodeImagePath))
         {
