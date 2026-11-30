@@ -1,4 +1,8 @@
 ###
+# @name Open web frontend (redirects to /create)
+GET http://localhost:8080/
+
+###
 # @name Create QR-Code for an url
 POST http://localhost:8080/
 Content-Type: application/json

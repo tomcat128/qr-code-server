@@ -13,6 +13,12 @@ Based on ZXing Project: https://zxing.appspot.com/
 
 Install with **mvn clean install** and then run it with **java -jar qr-server.jar** within the target folder.
 
+## Web frontend
+
+Open http://localhost:8080/ in your browser. A `GET /` redirects to `/create`, which provides a simple
+form to create QR codes for URLs, text, WiFi, contacts (vCard), e-mail, phone numbers, SMS, locations,
+calendar events and EPC-QR-Codes (Girocode). The generated PNG can be previewed and downloaded.
+
 ## How to use QR-Server
 If application is running, simply send request to the server. If props unchanged,
 send your request to

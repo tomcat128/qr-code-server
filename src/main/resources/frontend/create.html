@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>QR-Code erstellen</title>
+    <link rel="icon" href="data:,">
+    <style>
+        :root {
+            --bg: #f4f5f7;
+            --card: #ffffff;
+            --text: #1d2330;
+            --muted: #5f6b7a;
+            --border: #d5dae1;
+            --accent: #2457d6;
+            --accent-text: #ffffff;
+            --error-bg: #fdecec;
+            --error-text: #a11d1d;
+            --radius: 10px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #14171c;
+                --card: #1e232b;
+                --text: #e6e9ee;
+                --muted: #9aa5b4;
+                --border: #353c47;
+                --accent: #6d95ff;
+                --accent-text: #0d1117;
+                --error-bg: #3a1d1f;
+                --error-text: #ffb4b4;
+            }
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        main {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+        }
+        h1 { font-size: 1.6rem; margin: 0 0 4px; }
+        .subtitle { color: var(--muted); margin: 0 0 24px; }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 320px;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 760px) {
+            .layout { grid-template-columns: minmax(0, 1fr); }
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+        .types {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+        .types button {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font: inherit;
+            cursor: pointer;
+        }
+        .types button[aria-pressed="true"] {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-text);
+        }
+        fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 16px;
+        }
+        @media (max-width: 520px) {
+            .grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        .full { grid-column: 1 / -1; }
+        label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+        .hint { font-weight: 400; color: var(--muted); }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font: inherit;
+        }
+        textarea { min-height: 90px; resize: vertical; }
+        input:focus, select:focus, textarea:focus, button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+        .checkbox { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+        .checkbox input { width: auto; }
+        .options {
+            border-top: 1px solid var(--border);
+            margin-top: 20px;
+            padding-top: 16px;
+        }
+        .actions { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .primary {
+            background: var(--accent);
+            color: var(--accent-text);
+            border: 0;
+            border-radius: 6px;
+            padding: 10px 20px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .primary:disabled { opacity: 0.6; cursor: wait; }
+        .error {
+            background: var(--error-bg);
+            color: var(--error-text);
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-top: 16px;
+        }
+        .preview { text-align: center; position: sticky; top: 16px; }
+        .preview h2 { font-size: 1.05rem; margin: 0 0 12px; text-align: left; }
+        .qr-box {
+            background: #ffffff;
+            border-radius: 6px;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8a94a3;
+            padding: 8px;
+        }
+        .qr-box img { max-width: 100%; height: auto; image-rendering: pixelated; }
+        .download {
+            display: inline-block;
+            margin-top: 14px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        details { margin-top: 14px; text-align: left; }
+        summary { cursor: pointer; color: var(--muted); }
+        pre {
+            white-space: pre-wrap;
+            word-break: break-all;
+            background: var(--bg);
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 0.8rem;
+            margin: 8px 0 0;
+        }
+        .call { margin-top: 20px; }
+        .call h2 { font-size: 1.05rem; margin: 0 0 12px; }
+        .call-empty { color: var(--muted); margin: 0; }
+        .call-summary {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            margin-bottom: 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+        .method {
+            background: var(--accent);
+            color: var(--accent-text);
+            border-radius: 4px;
+            padding: 1px 8px;
+            font-weight: 700;
+        }
+        .status {
+            border-radius: 999px;
+            padding: 1px 10px;
+            font-weight: 600;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        .status.ok { background: #dff3e4; color: #17612c; }
+        .status.fail { background: var(--error-bg); color: var(--error-text); }
+        @media (prefers-color-scheme: dark) {
+            .status.ok { background: #183a24; color: #9be3b0; }
+        }
+        .call-meta { color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        .call-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        @media (max-width: 760px) {
+            .call-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        .call-block { min-width: 0; }
+        .call-block.full { grid-column: 1 / -1; }
+        .call-block-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .call-block h3 { font-size: 0.9rem; margin: 0; }
+        .call-block pre {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            border: 1px solid var(--border);
+        }
+        .copy {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            border-radius: 6px;
+            padding: 2px 10px;
+            font: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>QR-Code erstellen</h1>
+    <p class="subtitle">Typ wählen, Felder ausfüllen und den QR-Code als PNG erzeugen.</p>
+
+    <div class="layout">
+        <form id="form" class="card" novalidate>
+            <div class="types" role="group" aria-label="QR-Code-Typ">
+                <button type="button" data-type="url" aria-pressed="true">URL</button>
+                <button type="button" data-type="text" aria-pressed="false">Text</button>
+                <button type="button" data-type="wifi" aria-pressed="false">WLAN</button>
+                <button type="button" data-type="vcard" aria-pressed="false">Kontakt</button>
+                <button type="button" data-type="email" aria-pressed="false">E-Mail</button>
+                <button type="button" data-type="tel" aria-pressed="false">Telefon</button>
+                <button type="button" data-type="sms" aria-pressed="false">SMS</button>
+                <button type="button" data-type="geo" aria-pressed="false">Standort</button>
+                <button type="button" data-type="event" aria-pressed="false">Termin</button>
+                <button type="button" data-type="epc" aria-pressed="false">Girocode</button>
+            </div>
+
+            <fieldset data-panel="url">
+                <label for="url-value">URL</label>
+                <input id="url-value" type="url" placeholder="https://www.example.com" required>
+            </fieldset>
+
+            <fieldset data-panel="text" hidden>
+                <label for="text-value">Text</label>
+                <textarea id="text-value" required></textarea>
+            </fieldset>
+
+            <fieldset data-panel="wifi" hidden>
+                <div class="grid">
+                    <div>
+                        <label for="wifi-ssid">Netzwerkname (SSID)</label>
+                        <input id="wifi-ssid" required>
+                    </div>
+                    <div>
+                        <label for="wifi-type">Verschlüsselung</label>
+                        <select id="wifi-type">
+                            <option value="WPA">WPA/WPA2/WPA3</option>
+                            <option value="WEP">WEP</option>
+                            <option value="nopass">Keine</option>
+                        </select>
+                    </div>
+                    <div class="full">
+                        <label for="wifi-password">Passwort</label>
+                        <input id="wifi-password" autocomplete="off">
+                    </div>
+                    <div class="full">
+                        <label class="checkbox"><input id="wifi-hidden" type="checkbox"> Verstecktes Netzwerk</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset data-panel="vcard" hidden>
+                <div class="grid">
+                    <div>
+                        <label for="vc-first">Vorname</label>
+                        <input id="vc-first">
+                    </div>
+                    <div>
+                        <label for="vc-last">Nachname</label>
+                        <input id="vc-last">
+                    </div>
+                    <div>
+                        <label for="vc-org">Firma</label>
+                        <input id="vc-org">
+                    </div>
+                    <div>
+                        <label for="vc-title">Position</label>
+                        <input id="vc-title">
+                    </div>
+                    <div>
+                        <label for="vc-mobile">Mobil</label>
+                        <input id="vc-mobile" type="tel">
+                    </div>
+                    <div>
+                        <label for="vc-phone">Telefon</label>
+                        <input id="vc-phone" type="tel">
+                    </div>
+                    <div>
+                        <label for="vc-email">E-Mail</label>
+                        <input id="vc-email" type="email">
+                    </div>
+                    <div>
+                        <label for="vc-url">Website</label>
+                        <input id="vc-url" type="url">
+                    </div>
+                    <div class="full">
+                        <label for="vc-street">Straße und Hausnummer</label>
+                        <input id="vc-street">
+                    </div>
+                    <div>
+                        <label for="vc-zip">PLZ</label>
+                        <input id="vc-zip">
+                    </div>
+                    <div>
+                        <label for="vc-city">Ort</label>
+                        <input id="vc-city">
+                    </div>
+                    <div class="full">
+                        <label for="vc-country">Land</label>
+                        <input id="vc-country">
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset data-panel="email" hidden>
+                <div class="grid">
+                    <div class="full">
+                        <label for="mail-to">Empfänger</label>
+                        <input id="mail-to" type="email" required>
+                    </div>
+                    <div class="full">
+                        <label for="mail-subject">Betreff</label>
+                        <input id="mail-subject">
+                    </div>
+                    <div class="full">
+                        <label for="mail-body">Nachricht</label>
+                        <textarea id="mail-body"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset data-panel="tel" hidden>
+                <label for="tel-number">Telefonnummer <span class="hint">(mit Ländervorwahl, z. B. +49…)</span></label>
+                <input id="tel-number" type="tel" required>
+            </fieldset>
+
+            <fieldset data-panel="sms" hidden>
+                <div class="grid">
+                    <div class="full">
+                        <label for="sms-number">Telefonnummer</label>
+                        <input id="sms-number" type="tel" required>
+                    </div>
+                    <div class="full">
+                        <label for="sms-text">Nachricht</label>
+                        <textarea id="sms-text"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset data-panel="geo" hidden>
+                <div class="grid">
+                    <div>
+                        <label for="geo-lat">Breitengrad</label>
+                        <input id="geo-lat" type="number" step="any" min="-90" max="90" placeholder="48.137154" required>
+                    </div>
+                    <div>
+                        <label for="geo-lon">Längengrad</label>
+                        <input id="geo-lon" type="number" step="any" min="-180" max="180" placeholder="11.576124" required>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset data-panel="event" hidden>
+                <div class="grid">
+                    <div class="full">
+                        <label for="ev-title">Titel</label>
+                        <input id="ev-title" required>
+                    </div>
+                    <div>
+                        <label for="ev-start">Beginn</label>
+                        <input id="ev-start" type="datetime-local" required>
+                    </div>
+                    <div>
+                        <label for="ev-end">Ende</label>
+                        <input id="ev-end" type="datetime-local">
+                    </div>
+                    <div class="full">
+                        <label for="ev-location">Ort</label>
+                        <input id="ev-location">
+                    </div>
+                    <div class="full">
+                        <label for="ev-description">Beschreibung</label>
+                        <textarea id="ev-description"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset data-panel="epc" hidden>
+                <div class="grid">
+                    <div class="full">
+                        <label for="epc-name">Empfänger <span class="hint">(max. 70 Zeichen)</span></label>
+                        <input id="epc-name" maxlength="70" required>
+                    </div>
+                    <div>
+                        <label for="epc-iban">IBAN</label>
+                        <input id="epc-iban" required autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="epc-bic">BIC <span class="hint">(optional)</span></label>
+                        <input id="epc-bic" autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="epc-amount">Betrag in EUR <span class="hint">(optional)</span></label>
+                        <input id="epc-amount" type="number" step="0.01" min="0.01" max="999999999.99">
+                    </div>
+                    <div class="full">
+                        <label for="epc-text">Verwendungszweck <span class="hint">(max. 140 Zeichen)</span></label>
+                        <input id="epc-text" maxlength="140">
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="options grid">
+                <div>
+                    <label for="error-level">Fehlerkorrektur</label>
+                    <select id="error-level">
+                        <option value="LOW">Niedrig (L, ~7 %)</option>
+                        <option value="MEDIUM" selected>Mittel (M, ~15 %)</option>
+                        <option value="QUARTILE">Hoch (Q, ~25 %)</option>
+                        <option value="HIGH">Sehr hoch (H, ~30 %)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="image-size">Bildgröße in Pixeln</label>
+                    <input id="image-size" type="number" min="100" max="2000" step="10" value="300" required>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="primary" type="submit" id="submit">QR-Code erzeugen</button>
+            </div>
+            <div class="error" id="error" role="alert" hidden></div>
+        </form>
+
+        <aside class="card preview" aria-live="polite">
+            <h2>Vorschau</h2>
+            <div class="qr-box" id="qr-box">Noch kein QR-Code erzeugt</div>
+            <a class="download" id="download" download="qr-code.png" hidden>PNG herunterladen</a>
+            <details id="payload-details" hidden>
+                <summary>Kodierter Inhalt</summary>
+                <pre id="payload"></pre>
+            </details>
+        </aside>
+    </div>
+
+    <section class="card call" aria-live="polite">
+        <h2>Backend-Aufruf</h2>
+        <p class="call-empty" id="call-empty">Noch kein Aufruf. Nach dem Erzeugen steht hier der Request an das Backend.</p>
+        <div id="call-details" hidden>
+            <div class="call-summary">
+                <span class="method" id="call-method"></span>
+                <span id="call-url"></span>
+                <span class="status" id="call-status"></span>
+                <span class="call-meta" id="call-meta"></span>
+            </div>
+            <div class="call-grid">
+                <div class="call-block">
+                    <div class="call-block-head">
+                        <h3>Request</h3>
+                        <button type="button" class="copy" data-copy="call-request">Kopieren</button>
+                    </div>
+                    <pre id="call-request"></pre>
+                </div>
+                <div class="call-block">
+                    <div class="call-block-head">
+                        <h3>Response</h3>
+                    </div>
+                    <pre id="call-response"></pre>
+                </div>
+                <div class="call-block full">
+                    <div class="call-block-head">
+                        <h3>cURL</h3>
+                        <button type="button" class="copy" data-copy="call-curl">Kopieren</button>
+                    </div>
+                    <pre id="call-curl"></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    (function () {
+        'use strict';
+
+        const $ = (id) => document.getElementById(id);
+        const val = (id) => $(id).value.trim();
+        let currentType = 'url';
+        let currentObjectUrl = null;
+
+        class InputError extends Error {}
+
+        function require(id, label) {
+            const v = val(id);
+            if (!v) {
+                $(id).focus();
+                throw new InputError(label + ' darf nicht leer sein.');
+            }
+            return v;
+        }
+
+        // Escaping for the WIFI: format (\ ; , : " must be escaped with a backslash)
+        const escapeWifi = (s) => s.replace(/([\\;,:"])/g, '\\$1');
+
+        // Escaping for vCard / iCalendar text values
+        const escapeVText = (s) => s
+            .replace(/\\/g, '\\\\')
+            .replace(/;/g, '\\;')
+            .replace(/,/g, '\\,')
+            .replace(/\r?\n/g, '\\n');
+
+        // "+49 (0)89 / 123-45" -> "+498912345"
+        const normalizePhone = (s) => s.replace(/\(0\)/g, '').replace(/[\s\/().-]/g, '');
+
+        // "2026-11-30T14:30" -> "20261130T143000" (floating local time)
+        const toICalDate = (s) => s.replace(/[-:]/g, '') + (s.length === 16 ? '00' : '');
+
+        function isValidIban(iban) {
+            if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
+                return false;
+            }
+            const rearranged = iban.slice(4) + iban.slice(0, 4);
+            const numeric = rearranged.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+            let remainder = 0;
+            for (const digit of numeric) {
+                remainder = (remainder * 10 + Number(digit)) % 97;
+            }
+            return remainder === 1;
+        }
+
+        const builders = {
+            url() {
+                let url = require('url-value', 'URL');
+                if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+                    url = 'https://' + url;
+                }
+                return url;
+            },
+
+            text() {
+                return require('text-value', 'Text');
+            },
+
+            wifi() {
+                const ssid = require('wifi-ssid', 'Netzwerkname');
+                const type = $('wifi-type').value;
+                const password = $('wifi-password').value;
+                if (type !== 'nopass' && !password) {
+                    $('wifi-password').focus();
+                    throw new InputError('Für verschlüsselte Netzwerke wird ein Passwort benötigt.');
+                }
+                let data = 'WIFI:T:' + type + ';S:' + escapeWifi(ssid) + ';';
+                if (type !== 'nopass') {
+                    data += 'P:' + escapeWifi(password) + ';';
+                }
+                if ($('wifi-hidden').checked) {
+                    data += 'H:true;';
+                }
+                return data + ';';
+            },
+
+            vcard() {
+                const first = val('vc-first');
+                const last = val('vc-last');
+                const org = val('vc-org');
+                if (!first && !last && !org) {
+                    $('vc-first').focus();
+                    throw new InputError('Bitte mindestens Vorname, Nachname oder Firma angeben.');
+                }
+                const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+                lines.push('N:' + escapeVText(last) + ';' + escapeVText(first) + ';;;');
+                lines.push('FN:' + escapeVText([first, last].filter(Boolean).join(' ') || org));
+                const optional = [
+                    ['ORG', 'vc-org'],
+                    ['TITLE', 'vc-title'],
+                    ['TEL;TYPE=CELL', 'vc-mobile'],
+                    ['TEL;TYPE=WORK,VOICE', 'vc-phone'],
+                    ['EMAIL', 'vc-email'],
+                    ['URL', 'vc-url']
+                ];
+                for (const [key, id] of optional) {
+                    if (val(id)) {
+                        lines.push(key + ':' + (key === 'URL' ? val(id) : escapeVText(val(id))));
+                    }
+                }
+                const street = val('vc-street'), zip = val('vc-zip'), city = val('vc-city'), country = val('vc-country');
+                if (street || zip || city || country) {
+                    lines.push('ADR;TYPE=WORK:;;' + [street, city, '', zip, country].map(escapeVText).join(';'));
+                }
+                lines.push('END:VCARD');
+                return lines.join('\n');
+            },
+
+            email() {
+                const to = require('mail-to', 'Empfänger');
+                const params = [];
+                if (val('mail-subject')) {
+                    params.push('subject=' + encodeURIComponent(val('mail-subject')));
+                }
+                if (val('mail-body')) {
+                    params.push('body=' + encodeURIComponent(val('mail-body')));
+                }
+                return 'mailto:' + to + (params.length ? '?' + params.join('&') : '');
+            },
+
+            tel() {
+                return 'tel:' + normalizePhone(require('tel-number', 'Telefonnummer'));
+            },
+
+            sms() {
+                const number = normalizePhone(require('sms-number', 'Telefonnummer'));
+                return 'SMSTO:' + number + ':' + val('sms-text');
+            },
+
+            geo() {
+                const lat = Number(require('geo-lat', 'Breitengrad'));
+                const lon = Number(require('geo-lon', 'Längengrad'));
+                if (!(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) {
+                    throw new InputError('Koordinaten außerhalb des gültigen Bereichs.');
+                }
+                return 'geo:' + lat + ',' + lon;
+            },
+
+            event() {
+                const title = require('ev-title', 'Titel');
+                const start = require('ev-start', 'Beginn');
+                const end = val('ev-end');
+                if (end && end < start) {
+                    $('ev-end').focus();
+                    throw new InputError('Das Ende liegt vor dem Beginn.');
+                }
+                const lines = ['BEGIN:VEVENT', 'SUMMARY:' + escapeVText(title), 'DTSTART:' + toICalDate(start)];
+                if (end) {
+                    lines.push('DTEND:' + toICalDate(end));
+                }
+                if (val('ev-location')) {
+                    lines.push('LOCATION:' + escapeVText(val('ev-location')));
+                }
+                if (val('ev-description')) {
+                    lines.push('DESCRIPTION:' + escapeVText(val('ev-description')));
+                }
+                lines.push('END:VEVENT');
+                return lines.join('\n');
+            },
+
+            // EPC QR code (Girocode), version 002, UTF-8
+            epc() {
+                const name = require('epc-name', 'Empfänger');
+                const iban = require('epc-iban', 'IBAN').replace(/\s+/g, '').toUpperCase();
+                if (!isValidIban(iban)) {
+                    $('epc-iban').focus();
+                    throw new InputError('Die IBAN ist ungültig.');
+                }
+                const bic = val('epc-bic').replace(/\s+/g, '').toUpperCase();
+                if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) {
+                    $('epc-bic').focus();
+                    throw new InputError('Die BIC ist ungültig.');
+                }
+                let amount = '';
+                if (val('epc-amount')) {
+                    const value = Number(val('epc-amount'));
+                    if (!(value >= 0.01 && value <= 999999999.99)) {
+                        $('epc-amount').focus();
+                        throw new InputError('Der Betrag muss zwischen 0,01 und 999.999.999,99 EUR liegen.');
+                    }
+                    amount = 'EUR' + value.toFixed(2);
+                }
+                const lines = ['BCD', '002', '1', 'SCT', bic, name, iban, amount, '', '', val('epc-text')];
+                while (lines[lines.length - 1] === '') {
+                    lines.pop();
+                }
+                return lines.join('\n');
+            }
+        };
+
+        function selectType(type) {
+            currentType = type;
+            document.querySelectorAll('.types button').forEach((b) => {
+                b.setAttribute('aria-pressed', String(b.dataset.type === type));
+            });
+            document.querySelectorAll('fieldset[data-panel]').forEach((f) => {
+                f.hidden = f.dataset.panel !== type;
+            });
+            if (type === 'epc') {
+                // The EPC specification mandates error correction level M
+                $('error-level').value = 'MEDIUM';
+            }
+            hideError();
+        }
+
+        function showError(message) {
+            $('error').textContent = message;
+            $('error').hidden = false;
+        }
+
+        function hideError() {
+            $('error').hidden = true;
+        }
+
+        async function generate(event) {
+            event.preventDefault();
+            hideError();
+
+            let data;
+            try {
+                data = builders[currentType]();
+            } catch (e) {
+                if (e instanceof InputError) {
+                    showError(e.message);
+                    return;
+                }
+                throw e;
+            }
+
+            const imageSize = Number($('image-size').value);
+            if (!Number.isInteger(imageSize) || imageSize < 100 || imageSize > 2000) {
+                $('image-size').focus();
+                showError('Die Bildgröße muss eine ganze Zahl zwischen 100 und 2000 sein.');
+                return;
+            }
+
+            const button = $('submit');
+            button.disabled = true;
+
+            const request = {
+                method: 'POST',
+                url: new URL('./', window.location.href).href,
+                // application/json lets the server return its error details on failures
+                headers: {'Content-Type': 'application/json', 'Accept': 'image/png, application/json'},
+                body: {data, errorLevel: $('error-level').value, imageSize}
+            };
+            const startedAt = performance.now();
+            try {
+                let response;
+                try {
+                    response = await fetch(request.url, {
+                        method: request.method,
+                        headers: request.headers,
+                        credentials: 'same-origin',
+                        body: JSON.stringify(request.body)
+                    });
+                } catch (e) {
+                    showCall(request, null, 'Keine Antwort vom Server: ' + e.message, performance.now() - startedAt);
+                    throw new Error('Der Server ist nicht erreichbar.');
+                }
+                if (!response.ok) {
+                    const errorBody = await response.text().catch(() => '');
+                    showCall(request, response, formatResponseBody(errorBody), performance.now() - startedAt);
+                    throw new Error(response.status === 401
+                        ? 'Nicht angemeldet (401). Bitte Seite neu laden und anmelden.'
+                        : 'Der Server hat mit Status ' + response.status + ' geantwortet.');
+                }
+                const blob = await response.blob();
+                showCall(request, response, '<PNG-Bild, ' + formatBytes(blob.size) + '>', performance.now() - startedAt, blob.size);
+                if (currentObjectUrl) {
+                    URL.revokeObjectURL(currentObjectUrl);
+                }
+                currentObjectUrl = URL.createObjectURL(blob);
+
+                const img = new Image();
+                img.src = currentObjectUrl;
+                img.alt = 'Erzeugter QR-Code';
+                $('qr-box').replaceChildren(img);
+
+                $('download').href = currentObjectUrl;
+                $('download').download = 'qr-' + currentType + '.png';
+                $('download').hidden = false;
+                $('payload').textContent = data;
+                $('payload-details').hidden = false;
+            } catch (e) {
+                showError(e.message || 'Der QR-Code konnte nicht erzeugt werden.');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        const STATUS_TEXT = {200: 'OK', 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden',
+            404: 'Not Found', 405: 'Method Not Allowed', 415: 'Unsupported Media Type', 500: 'Internal Server Error'};
+
+        const formatBytes = (n) => n < 1024 ? n + ' B' : (n / 1024).toFixed(1).replace('.', ',') + ' KB';
+
+        // Wraps a value in single quotes for POSIX shells
+        const shellQuote = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
+
+        function formatResponseBody(text) {
+            if (!text) {
+                return '<leer>';
+            }
+            try {
+                return JSON.stringify(JSON.parse(text), null, 2);
+            } catch (e) {
+                return text;
+            }
+        }
+
+        function showCall(request, response, responseBody, durationMs, size) {
+            const path = new URL(request.url).pathname;
+            const host = new URL(request.url).host;
+            $('call-method').textContent = request.method;
+            $('call-url').textContent = request.url;
+
+            const status = $('call-status');
+            if (response) {
+                const text = response.statusText || STATUS_TEXT[response.status] || '';
+                status.textContent = (response.status + ' ' + text).trim();
+                status.className = 'status ' + (response.ok ? 'ok' : 'fail');
+            } else {
+                status.textContent = 'Fehler';
+                status.className = 'status fail';
+            }
+            const meta = [Math.round(durationMs) + ' ms'];
+            if (size !== undefined) {
+                meta.unshift(formatBytes(size));
+            }
+            $('call-meta').textContent = meta.join(' · ');
+
+            const headerLines = Object.entries(request.headers).map(([k, v]) => k + ': ' + v);
+            $('call-request').textContent = [
+                request.method + ' ' + path + ' HTTP/1.1',
+                'Host: ' + host,
+                ...headerLines,
+                '',
+                JSON.stringify(request.body, null, 2)
+            ].join('\n');
+
+            if (response) {
+                const contentType = response.headers.get('Content-Type');
+                $('call-response').textContent = [
+                    'HTTP/1.1 ' + status.textContent,
+                    ...(contentType ? ['Content-Type: ' + contentType] : []),
+                    '',
+                    responseBody
+                ].join('\n');
+            } else {
+                $('call-response').textContent = responseBody;
+            }
+
+            $('call-curl').textContent = [
+                'curl -X ' + request.method + ' ' + shellQuote(request.url),
+                ...headerLines.map((h) => '  -H ' + shellQuote(h)),
+                '  -d ' + shellQuote(JSON.stringify(request.body)),
+                '  -o qr-code.png'
+            ].join(' \\\n');
+
+            $('call-empty').hidden = true;
+            $('call-details').hidden = false;
+        }
+
+        document.querySelectorAll('.copy').forEach((b) => {
+            b.addEventListener('click', async () => {
+                const original = 'Kopieren';
+                const text = $(b.dataset.copy).textContent;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    b.textContent = 'Kopiert';
+                } catch (e) {
+                    // The Clipboard API is only available in secure contexts (HTTPS or localhost)
+                    const helper = document.createElement('textarea');
+                    helper.value = text;
+                    helper.style.position = 'fixed';
+                    helper.style.opacity = '0';
+                    document.body.appendChild(helper);
+                    helper.select();
+                    b.textContent = document.execCommand('copy') ? 'Kopiert' : 'Nicht möglich';
+                    helper.remove();
+                }
+                setTimeout(() => { b.textContent = original; }, 1500);
+            });
+        });
+
+        document.querySelectorAll('.types button').forEach((b) => {
+            b.addEventListener('click', () => selectType(b.dataset.type));
+        });
+        $('form').addEventListener('submit', generate);
+    })();
+</script>
+</body>
+</html>
