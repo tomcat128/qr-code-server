@@ -19,6 +19,15 @@ Open http://localhost:8080/ in your browser. A `GET /` redirects to `/create`, w
 form to create QR codes for URLs, text, WiFi, contacts (vCard), e-mail, phone numbers, SMS, locations,
 calendar events and EPC-QR-Codes (Girocode). The generated PNG can be previewed and downloaded.
 
+## API documentation
+
+The interface for other services is documented with OpenAPI:
+
+- Swagger UI: http://localhost:8080/docs
+- OpenAPI spec: http://localhost:8080/v3/api-docs (JSON) and http://localhost:8080/v3/api-docs.yaml
+
+The spec can be used to generate clients. If Basic Auth is configured, the documentation is protected as well.
+
 ## How to use QR-Server
 If application is running, simply send request to the server. If props unchanged,
 send your request to
